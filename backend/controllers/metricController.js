@@ -26,6 +26,7 @@ export const createMetric = async (req, res) => {
       if (
         value === undefined ||
         value === null ||
+        (typeof value !== "number" && typeof value !== "string") ||
         (typeof value === "string" && value.trim() === "") ||
         !Number.isFinite(Number(value))
       ) {
