@@ -5,13 +5,16 @@ import api from "../services/api";
 function Monitoring() {
   const [servers, setServers] = useState([]);
   const [serverId, setServerId] = useState("");
+
   const [form, setForm] = useState({
-    cpu: 45,
-    memory: 62,
-    disk: 70,
-    uptime: 120
+    cpu: "45",
+    memory: "62",
+    disk: "70",
+    uptime: "120"
   });
+
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
   const [metrics, setMetrics] = useState([]);
 
   useEffect(() => {
@@ -22,40 +25,86 @@ function Monitoring() {
     try {
       const response = await api.get("/servers");
       const list = response.data.servers || [];
+
       setServers(list);
 
       if (list.length > 0) {
         setServerId(list[0]._id);
       }
     } catch (error) {
+      setIsError(true);
       setMessage("Unable to load servers.");
     }
   };
 
   const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: Number(e.target.value)
-    });
+    const { name, value } = e.target;
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value
+    }));
   };
 
   const saveMetrics = async (e) => {
     e.preventDefault();
 
+    setMessage("");
+    setIsError(false);
+
     if (!serverId) {
-      setMessage("Please register a server first.");
+      setIsError(true);
+      setMessage("Please select a server.");
+      return;
+    }
+
+    const requiredFields = ["cpu", "memory", "disk", "uptime"];
+
+    for (const field of requiredFields) {
+      if (form[field].trim() === "") {
+        setIsError(true);
+        setMessage(`Please enter ${field}.`);
+        return;
+      }
+    }
+
+    const values = {
+      cpu: Number(form.cpu),
+      memory: Number(form.memory),
+      disk: Number(form.disk),
+      uptime: Number(form.uptime)
+    };
+
+    for (const field of ["cpu", "memory", "disk"]) {
+      if (
+        !Number.isFinite(values[field]) ||
+        values[field] < 0 ||
+        values[field] > 100
+      ) {
+        setIsError(true);
+        setMessage(`${field.toUpperCase()} must be between 0 and 100.`);
+        return;
+      }
+    }
+
+    if (!Number.isFinite(values.uptime) || values.uptime < 0) {
+      setIsError(true);
+      setMessage("Uptime must be a valid non-negative number.");
       return;
     }
 
     try {
       const response = await api.post("/metrics", {
         serverId,
-        ...form
+        ...values
       });
 
-      setMessage(response.data.message);
-      loadHistory();
+      setIsError(false);
+      setMessage(response.data.message || "Monitoring metrics saved successfully.");
+
+      await loadHistory();
     } catch (error) {
+      setIsError(true);
       setMessage(
         error.response?.data?.message || "Unable to save metrics."
       );
@@ -66,11 +115,10 @@ function Monitoring() {
     if (!serverId) return;
 
     try {
-      const response = await api.get(
-        `/metrics/history/${serverId}`
-      );
+      const response = await api.get(`/metrics/history/${serverId}`);
       setMetrics(response.data.metrics || []);
     } catch (error) {
+      setIsError(true);
       setMessage("Unable to load metric history.");
     }
   };
@@ -114,6 +162,7 @@ function Monitoring() {
           name="cpu"
           min="0"
           max="100"
+          step="any"
           value={form.cpu}
           onChange={handleChange}
           style={fieldStyle}
@@ -126,6 +175,7 @@ function Monitoring() {
           name="memory"
           min="0"
           max="100"
+          step="any"
           value={form.memory}
           onChange={handleChange}
           style={fieldStyle}
@@ -138,6 +188,7 @@ function Monitoring() {
           name="disk"
           min="0"
           max="100"
+          step="any"
           value={form.disk}
           onChange={handleChange}
           style={fieldStyle}
@@ -149,6 +200,7 @@ function Monitoring() {
           type="number"
           name="uptime"
           min="0"
+          step="any"
           value={form.uptime}
           onChange={handleChange}
           style={fieldStyle}
@@ -160,7 +212,11 @@ function Monitoring() {
         </button>
       </form>
 
-      {message && <p>{message}</p>}
+      {message && (
+        <p style={{ color: isError ? "red" : "green" }}>
+          {message}
+        </p>
+      )}
 
       <h2>Monitoring History</h2>
 
@@ -177,6 +233,7 @@ function Monitoring() {
               <th>Recorded At</th>
             </tr>
           </thead>
+
           <tbody>
             {metrics.map((metric) => (
               <tr key={metric._id}>

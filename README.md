@@ -1,47 +1,105 @@
-# InfraWatch – Cloud Infrastructure Monitoring and Management
+# InfraWatch – Cloud Infrastructure Monitoring and Management System
 
-## Project Overview
+## 1. Project Overview
 
-InfraWatch is a MERN-stack web application designed to monitor and manage cloud infrastructure through a centralized dashboard.
+InfraWatch is a MERN-stack web application developed to simplify cloud infrastructure monitoring and server management through a centralized dashboard.
 
-It helps users manage servers, monitor resource utilization, track alerts, maintain activity logs and generate PDF reports.
+The application allows authenticated users to manage servers, monitor CPU, memory and disk utilization, track infrastructure alerts, view activity logs, analyze resource usage and generate downloadable PDF reports.
 
-## Technologies Used
+It provides a centralized interface for understanding infrastructure health and identifying resource-related issues.
 
-**Frontend**
+**Note:** The current version uses simulated monitoring data for demonstration and testing. It does not yet collect live telemetry from actual cloud servers.
+
+## 2. Key Features
+
+- **User Authentication:** User registration and login with JWT authentication and password hashing using bcrypt.
+- **Server Management:** Create, view, update and delete server records.
+- **Resource Monitoring:** Record CPU, memory, disk utilization and uptime.
+- **Automatic Alerts:** Generate alerts when resource utilization reaches configured thresholds.
+- **Alert Management:** Acknowledge and resolve alerts with user and timestamp tracking.
+- **Dashboard:** Display server counts, server status, active alerts and resource utilization.
+- **Offline Detection:** Identify servers with missing or outdated monitoring readings.
+- **Activity Logs:** Maintain records of important user and server activities.
+- **Analytics:** Visualize resource utilization through interactive charts.
+- **PDF Reports:** Generate downloadable infrastructure monitoring reports.
+
+## 3. Technologies Used
+
+### Frontend
 - React.js
 - JavaScript
-- HTML and CSS
+- HTML5
+- CSS3
 - Recharts
 - Lucide React
 - Axios
+- Vite
 
-**Backend**
+### Backend
 - Node.js
 - Express.js
 - MongoDB Atlas
 - Mongoose
-- JWT Authentication
+- JSON Web Token (JWT)
 - Bcrypt
 - PDFKit
 
-## Features
+### Development Tools
+- Visual Studio Code
+- Code0 AI IDE / Extension
+- Git
+- GitHub
+- MongoDB Atlas
+- Chrome Developer Tools
 
-1. User Registration and Login
-2. JWT-based Authentication
-3. Server Management (Create, Read, Update and Delete)
-4. CPU, Memory and Disk Monitoring
-5. Automatic Alert Generation
-6. Alert Status Management
-7. Interactive Dashboard
-8. Activity Logs
-9. Analytics and Resource Utilization Charts
-10. PDF Report Generation
+## 4. System Architecture
 
-## Project Structure
+InfraWatch follows a client-server architecture.
+
+```text
+             USER
+               |
+               v
+       React Frontend
+         (Port 5173)
+               |
+               | HTTP Requests
+               | Axios + JWT
+               v
+       Express Backend
+         (Port 5000)
+               |
+       -------------------
+       |        |        |
+       v        v        v
+   Controllers Middleware Routes
+       |
+       v
+   Mongoose ODM
+       |
+       v
+    MongoDB Atlas
+       |
+       v
+ Users, Servers, Metrics,
+ Alerts and Activity Logs
+```
+
+### Application Workflow
+
+1. Users register or log in to the application.
+2. The backend authenticates users and issues JWT tokens.
+3. The frontend attaches the token to protected API requests.
+4. Users manage server records and submit monitoring readings.
+5. The backend validates readings and processes alert conditions.
+6. Dashboard analytics display server and resource information.
+7. Users can review activity logs and generate PDF reports.
+
+## 5. Project Structure
 
 ```text
 InfraWatch/
+│
 ├── backend/
 │   ├── config/
 │   ├── controllers/
@@ -49,8 +107,9 @@ InfraWatch/
 │   ├── models/
 │   ├── routes/
 │   ├── utils/
+│   ├── app.js
 │   ├── server.js
-│   └── app.js
+│   └── package.json
 │
 ├── frontend/
 │   ├── src/
@@ -58,33 +117,74 @@ InfraWatch/
 │   │   ├── pages/
 │   │   ├── services/
 │   │   └── App.jsx
+│   ├── index.html
 │   └── package.json
 │
+├── screenshots/
+│   ├── dashboard-top.png
+│   ├── dashboard-bottom.png
+│   ├── login.png
+│   ├── register.png
+│   ├── monitoring-top.png
+│   ├── monitoring-bottom.png
+│   ├── alerts.png
+│   ├── activity-logs-top.png
+│   ├── activity-logs-bottom.png
+│   ├── analytics-top.png
+│   └── analytics-bottom.png
+│
+├── .gitignore
 └── README.md
 ```
 
-## Installation and Setup
+## 6. Installation and Setup
 
-### 1. Clone the repository
+### Prerequisites
+
+- Node.js and npm
+- MongoDB Atlas account
+- Git
+- Visual Studio Code
+
+### Step 1: Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/vanisree390/InfraWatch.git
 cd InfraWatch
 ```
 
-### 2. Backend Setup
+### Step 2: Backend Setup
 
 ```bash
 cd backend
 npm install
+```
+
+Create a `.env` file inside the backend directory and configure the environment variables required by the application.
+
+Example configuration:
+
+```env
+PORT=5000
+MONGO_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=your_secure_jwt_secret
+```
+
+Add any other environment variables required by your backend configuration.
+
+Start the backend:
+
+```bash
 npm run dev
 ```
 
-Configure the backend `.env` file with your MongoDB connection string, JWT secret, port and frontend URL.
+Backend URL:
 
-### 3. Frontend Setup
+http://localhost:5000
 
-Open another terminal:
+### Step 3: Frontend Setup
+
+Open a second terminal:
 
 ```bash
 cd frontend
@@ -92,31 +192,150 @@ npm install
 npm run dev
 ```
 
-### 4. Open Application
+Frontend URL:
 
-Frontend: http://localhost:5173
+http://localhost:5173
 
-Backend: http://localhost:5000
+### Step 4: Access the Application
 
-## Monitoring Information
+Open the frontend URL in your browser and register an account to start using InfraWatch.
 
-The current application uses simulated monitoring metrics for demonstration purposes. It does not yet collect live telemetry from actual cloud servers.
+## 7. Application Screenshots
 
-## Report Generation
+### User Authentication
 
-Users can download PDF reports containing server summaries, resource utilization, alert information and recent monitoring readings.
+**Login Page**
 
-## Database
+![Login Page](screenshots/login.png)
 
-MongoDB Atlas is used to store user accounts, server information, monitoring metrics, alerts and activity logs.
+**Registration Page**
 
-## Future Enhancements
+![Registration Page](screenshots/register.png)
 
-- Live server monitoring through monitoring agents.
-- Email notifications for critical alerts.
-- Advanced infrastructure analytics.
-- Cloud platform integration.
+### Dashboard
 
-## Author
+**Dashboard Overview**
 
-Developed as a MERN Stack Cloud Infrastructure Monitoring and Management project.
+![Dashboard Overview](screenshots/dashboard-top.png)
+
+**Dashboard Resource Utilization**
+
+![Dashboard Resource Utilization](screenshots/dashboard-bottom.png)
+
+### Server Monitoring
+
+**Monitoring Form**
+
+![Monitoring Form](screenshots/monitoring-top.png)
+
+**Monitoring History**
+
+![Monitoring History](screenshots/monitoring-bottom.png)
+
+### Alerts Management
+
+![Alerts Management](screenshots/alerts.png)
+
+### Activity Logs
+
+**Activity Logs Overview**
+
+![Activity Logs Overview](screenshots/activity-logs-top.png)
+
+**Activity Logs Details**
+
+![Activity Logs Details](screenshots/activity-logs-bottom.png)
+
+### Analytics and Reports
+
+**Analytics Overview**
+
+![Analytics Overview](screenshots/analytics-top.png)
+
+**Analytics Details**
+
+![Analytics Details](screenshots/analytics-bottom.png)
+
+## 8. Testing and Validation
+
+The application was manually tested through its user interface and API endpoints.
+
+Testing activities included:
+
+- User registration and login flow.
+- JWT authentication for protected APIs.
+- Rejection of requests without valid authentication.
+- Server creation, updating and deletion.
+- Monitoring metric submission and history.
+- Validation of empty and out-of-range resource values.
+- Automatic alert generation.
+- Alert acknowledgement and resolution.
+- Dashboard resource utilization updates.
+- Server offline detection using monitoring timestamps.
+- Activity log generation.
+- PDF report generation.
+
+## 9. Monitoring Information
+
+The current implementation uses simulated monitoring readings to demonstrate infrastructure monitoring functionality.
+
+Users can submit CPU, memory, disk and uptime values through the monitoring interface.
+
+The backend validates the readings, stores them in MongoDB Atlas, updates server status and evaluates alert conditions.
+
+Live monitoring agents and real cloud infrastructure integrations are planned as future enhancements.
+
+## 10. AI-Assisted Development – Code0
+
+Code0 AI IDE / Extension was used as a development assistance tool during the InfraWatch project.
+
+### Documented Development Activity
+
+**Activity 1: Architecture and Code Review**
+
+- Used Code0 to review the InfraWatch application architecture and source code.
+- Examined backend controllers, middleware, API routes and frontend implementation.
+- Reviewed potential issues involving authentication, validation, server deletion, monitoring and alert handling.
+- Independently inspected the relevant source files and worked on improvements.
+- Verified implemented changes through application testing.
+
+### AI Assistance and Independent Verification
+
+AI assistance was used to support code review, debugging and development problem-solving.
+
+Suggestions were reviewed before implementation. Changes were checked against the actual project code and tested through the running application.
+
+Code0 was used as a development assistant; implementation decisions and verification were performed as part of the development process.
+
+## 11. Database
+
+MongoDB Atlas is used as the cloud database.
+
+The application stores:
+
+- User accounts
+- Server information
+- Monitoring metrics
+- Infrastructure alerts
+- Activity logs
+
+Mongoose is used for database schemas, models and database operations.
+
+## 12. Future Enhancements
+
+- Live server monitoring using monitoring agents.
+- Email and notification integration for critical alerts.
+- Integration with AWS, Azure and Google Cloud.
+- Advanced analytics and historical resource trends.
+- Role-based administrative capabilities.
+- Automated monitoring and scheduled health checks.
+
+## 13. GitHub Repository
+
+**Project Repository:**
+
+https://github.com/vanisree390/InfraWatch
+
+## 14. Author
+
+Developed as a Cloud Infrastructure Monitoring and Management System using the MERN stack.

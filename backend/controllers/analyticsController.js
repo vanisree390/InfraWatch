@@ -80,17 +80,6 @@ export const getAnalytics = async (req, res) => {
       createdAt: metric.createdAt
     }));
 
-    const rawMetrics = await Metric.collection.find({
-  _id: {
-    $in: [
-      new (await import("mongoose")).default.Types.ObjectId("6b2622f125dfad8c69056392"),
-      new (await import("mongoose")).default.Types.ObjectId("6b2622f225dfad8c69056393")
-    ]
-  }
-}).toArray();
-
-console.log("RAW METRICS FROM DATABASE:", rawMetrics);
-
     return res.status(200).json({
       success: true,
       analytics,
@@ -102,8 +91,7 @@ console.log("RAW METRICS FROM DATABASE:", rawMetrics);
 
     return res.status(500).json({
       success: false,
-      message: "Unable to retrieve analytics",
-      error: error.message
+      message: "Unable to retrieve analytics"
     });
   }
 };

@@ -11,7 +11,9 @@ function Alerts() {
   const fetchAlerts = async () => {
     try {
       setLoading(true);
+
       const response = await api.get("/alerts");
+
       setAlerts(response.data.alerts || []);
       setError("");
     } catch (err) {
@@ -30,7 +32,7 @@ function Alerts() {
   const updateStatus = async (id, status) => {
     try {
       await api.patch(`/alerts/${id}/status`, { status });
-      fetchAlerts();
+      await fetchAlerts();
     } catch (err) {
       alert(
         err.response?.data?.message || "Unable to update alert."
@@ -46,8 +48,9 @@ function Alerts() {
           <p>Monitor and manage infrastructure warnings.</p>
         </div>
 
-        <button onClick={fetchAlerts}>
-          <RefreshCw size={16} /> Refresh
+        <button onClick={fetchAlerts} disabled={loading}>
+          <RefreshCw size={16} />
+          Refresh
         </button>
       </div>
 
@@ -58,7 +61,9 @@ function Alerts() {
         </div>
 
         <div>
-          <h3>{alerts.filter(a => a.status === "Acknowledged").length}</h3>
+          <h3>
+            {alerts.filter(a => a.status === "Acknowledged").length}
+          </h3>
           <p>Acknowledged</p>
         </div>
 
@@ -77,7 +82,6 @@ function Alerts() {
           <AlertTriangle size={40} />
           <h3>No alerts found</h3>
           <p>Your infrastructure has no recorded alerts yet.</p>
-          <p>For testing, save monitoring metrics with CPU, memory or disk at 90% or above.</p>
         </div>
       ) : (
         <div className="alerts-list">
@@ -86,13 +90,22 @@ function Alerts() {
               <div className="alert-card-header">
                 <div>
                   <h3>{alert.metricType} Usage Alert</h3>
+
                   <p>
-                    Server: {alert.server?.name || "Unknown"}
+                    Server:{" "}
+                    {alert.server?.name ||
+                      `Deleted or unavailable server (${alert.server?._id || "reference missing"})`}
                   </p>
+
+                  {alert.server?.hostname && (
+                    <p>Hostname: {alert.server.hostname}</p>
+                  )}
                 </div>
 
-                <span className={`severity ${alert.severity.toLowerCase()}`}>
-                  {alert.severity}
+                <span
+                  className={`severity ${(alert.severity || "warning").toLowerCase()}`}
+                >
+                  {alert.severity || "Warning"}
                 </span>
               </div>
 
@@ -107,6 +120,32 @@ function Alerts() {
               <p>
                 Status: <strong>{alert.status}</strong>
               </p>
+
+              {alert.acknowledgedBy && (
+                <p>
+                  Acknowledged by: {alert.acknowledgedBy.name}
+                </p>
+              )}
+
+              {alert.acknowledgedAt && (
+                <p>
+                  Acknowledged at:{" "}
+                  {new Date(alert.acknowledgedAt).toLocaleString()}
+                </p>
+              )}
+
+              {alert.resolvedBy && (
+                <p>
+                  Resolved by: {alert.resolvedBy.name}
+                </p>
+              )}
+
+              {alert.resolvedAt && (
+                <p>
+                  Resolved at:{" "}
+                  {new Date(alert.resolvedAt).toLocaleString()}
+                </p>
+              )}
 
               <small>
                 {new Date(alert.createdAt).toLocaleString()}

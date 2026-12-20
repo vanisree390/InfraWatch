@@ -8,6 +8,8 @@ export const getAlerts = async (req, res) => {
   try {
     const alerts = await Alert.find()
       .populate("server", "name hostname")
+      .populate("acknowledgedBy", "name email")
+      .populate("resolvedBy", "name email")
       .sort({ createdAt: -1 });
 
     return res.status(200).json({
@@ -16,12 +18,11 @@ export const getAlerts = async (req, res) => {
       alerts
     });
   } catch (error) {
-    console.error("Get alerts error:", error);
+    console.error("Get alerts error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Unable to retrieve alerts",
-      error: error.message
+      message: "Unable to retrieve alerts"
     });
   }
 };
@@ -46,8 +47,7 @@ export const updateAlertStatus = async (req, res) => {
       });
     }
 
-    const alert = await Alert.findById(id)
-      .populate("server", "name hostname");
+    const alert = await Alert.findById(id);
 
     if (!alert) {
       return res.status(404).json({
@@ -58,29 +58,62 @@ export const updateAlertStatus = async (req, res) => {
 
     const previousStatus = alert.status;
 
+    if (previousStatus === status) {
+      return res.status(400).json({
+        success: false,
+        message: `Alert is already ${status}`
+      });
+    }
+
     alert.status = status;
+
+    if (status === "Acknowledged") {
+      alert.acknowledgedBy = req.user.id;
+      alert.acknowledgedAt = new Date();
+
+      alert.resolvedBy = null;
+      alert.resolvedAt = null;
+    }
+
+    if (status === "Resolved") {
+      alert.resolvedBy = req.user.id;
+      alert.resolvedAt = new Date();
+    }
+
+    if (status === "Active") {
+      alert.acknowledgedBy = null;
+      alert.acknowledgedAt = null;
+      alert.resolvedBy = null;
+      alert.resolvedAt = null;
+    }
+
     await alert.save();
 
     await logActivity({
-      userId: req.user?.id,
+      userId: req.user.id,
       action: "ALERT_STATUS_UPDATED",
-      description: `Alert for ${alert.metricType} on server ${alert.server?.name || "Unknown"} changed from ${previousStatus} to ${status}`,
+      description: `Alert ${alert.metricType} changed from ${previousStatus} to ${status}`,
       resourceType: "Alert",
       resourceId: alert._id
     });
 
+    const updatedAlert = await Alert.findById(alert._id)
+      .populate("server", "name hostname")
+      .populate("acknowledgedBy", "name email")
+      .populate("resolvedBy", "name email");
+
     return res.status(200).json({
       success: true,
       message: "Alert status updated successfully",
-      alert
+      alert: updatedAlert
     });
+
   } catch (error) {
-    console.error("Update alert status error:", error);
+    console.error("Update alert status error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Unable to update alert",
-      error: error.message
+      message: "Unable to update alert"
     });
   }
 };
@@ -122,7 +155,7 @@ export const generateAlerts = async (server, metric) => {
       }
     }
   } catch (error) {
-    console.error("Generate alerts error:", error);
+    console.error("Generate alerts error:", error.message);
     throw error;
   }
 };

@@ -1,10 +1,13 @@
+
 import mongoose from "mongoose";
 import Metric from "../models/Metric.js";
 import Server from "../models/Server.js";
 import { generateAlerts } from "./alertController.js";
 import logActivity from "../utils/logActivity.js";
 
-// SAVE MONITORING METRICS AND GENERATE ALERTS
+const OFFLINE_AFTER_MS = 5 * 60 * 1000;
+
+// SAVE MONITORING METRICS
 export const createMetric = async (req, res) => {
   try {
     const { serverId, cpu, memory, disk, uptime } = req.body;
@@ -16,23 +19,47 @@ export const createMetric = async (req, res) => {
       });
     }
 
-    const values = [cpu, memory, disk, uptime];
+    const values = { cpu, memory, disk, uptime };
 
-    if (
-      values.some(
-        value =>
-          value === undefined ||
-          value === null ||
-          !Number.isFinite(Number(value))
-      ) ||
-      [cpu, memory, disk].some(
-        value => Number(value) < 0 || Number(value) > 100
-      ) ||
-      Number(uptime) < 0
-    ) {
+    // Reject missing, empty and non-numeric values.
+    for (const [field, value] of Object.entries(values)) {
+      if (
+        value === undefined ||
+        value === null ||
+        (typeof value === "string" && value.trim() === "") ||
+        !Number.isFinite(Number(value))
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: `${field} must be a valid number`
+        });
+      }
+    }
+
+    const numericValues = {
+      cpu: Number(cpu),
+      memory: Number(memory),
+      disk: Number(disk),
+      uptime: Number(uptime)
+    };
+
+    // Resource values must be between 0 and 100.
+    for (const field of ["cpu", "memory", "disk"]) {
+      if (
+        numericValues[field] < 0 ||
+        numericValues[field] > 100
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: `${field.toUpperCase()} must be between 0 and 100`
+        });
+      }
+    }
+
+    if (numericValues.uptime < 0) {
       return res.status(400).json({
         success: false,
-        message: "Invalid metric values"
+        message: "Uptime cannot be negative"
       });
     }
 
@@ -47,29 +74,20 @@ export const createMetric = async (req, res) => {
 
     const metric = await Metric.create({
       server: serverId,
-      cpu: Number(cpu),
-      memory: Number(memory),
-      disk: Number(disk),
-      uptime: Number(uptime),
+      ...numericValues,
       source: "simulated"
     });
 
     server.metrics = {
-      cpu: metric.cpu,
-      memory: metric.memory,
-      disk: metric.disk,
-      uptime: metric.uptime
+      ...numericValues
     };
 
-    if (
-      metric.cpu >= 90 ||
-      metric.memory >= 90 ||
-      metric.disk >= 90
-    ) {
-      server.status = "Warning";
-    } else {
-      server.status = "Online";
-    }
+    server.status =
+      numericValues.cpu >= 90 ||
+      numericValues.memory >= 90 ||
+      numericValues.disk >= 90
+        ? "Warning"
+        : "Online";
 
     await server.save();
 
@@ -88,20 +106,79 @@ export const createMetric = async (req, res) => {
       message: "Monitoring metrics saved successfully",
       metric
     });
+
   } catch (error) {
-    console.error("Create metric error:", error);
+    console.error("Create metric error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: "Unable to save monitoring metrics",
-      error: error.message
+      message: "Unable to save monitoring metrics"
     });
   }
 };
 
-// GET LATEST METRICS FOR ALL SERVERS
+// GET LATEST METRICS AND REFRESH SERVER STATUS
 export const getLatestMetrics = async (req, res) => {
   try {
+    const now = new Date();
+    const offlineBefore = new Date(
+      now.getTime() - OFFLINE_AFTER_MS
+    );
+
+    const latestMetrics = await Metric.aggregate([
+      { $sort: { createdAt: -1 } },
+      {
+        $group: {
+          _id: "$server",
+          latestMetric: { $first: "$$ROOT" }
+        }
+      }
+    ]);
+
+    const latestMetricMap = new Map();
+
+    for (const item of latestMetrics) {
+      latestMetricMap.set(
+        item._id.toString(),
+        item.latestMetric
+      );
+    }
+
+    const servers = await Server.find().select("_id");
+
+    const operations = [];
+
+    for (const server of servers) {
+      const latestMetric = latestMetricMap.get(
+        server._id.toString()
+      );
+
+      let status = "Offline";
+
+      if (
+        latestMetric &&
+        new Date(latestMetric.createdAt) >= offlineBefore
+      ) {
+        status =
+          latestMetric.cpu >= 90 ||
+          latestMetric.memory >= 90 ||
+          latestMetric.disk >= 90
+            ? "Warning"
+            : "Online";
+      }
+
+      operations.push({
+        updateOne: {
+          filter: { _id: server._id },
+          update: { $set: { status } }
+        }
+      });
+    }
+
+    if (operations.length > 0) {
+      await Server.bulkWrite(operations);
+    }
+
     const metrics = await Metric.aggregate([
       { $sort: { createdAt: -1 } },
       {
@@ -127,8 +204,9 @@ export const getLatestMetrics = async (req, res) => {
       success: true,
       metrics
     });
+
   } catch (error) {
-    console.error("Get latest metrics error:", error);
+    console.error("Get latest metrics error:", error.message);
 
     return res.status(500).json({
       success: false,
@@ -137,7 +215,7 @@ export const getLatestMetrics = async (req, res) => {
   }
 };
 
-// GET MONITORING HISTORY FOR A PARTICULAR SERVER
+// GET MONITORING HISTORY
 export const getServerMetricHistory = async (req, res) => {
   try {
     const { serverId } = req.params;
@@ -166,8 +244,9 @@ export const getServerMetricHistory = async (req, res) => {
       success: true,
       metrics
     });
+
   } catch (error) {
-    console.error("Get metric history error:", error);
+    console.error("Get metric history error:", error.message);
 
     return res.status(500).json({
       success: false,

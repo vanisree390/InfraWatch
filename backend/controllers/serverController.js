@@ -1,5 +1,8 @@
+
 import mongoose from "mongoose";
 import Server from "../models/Server.js";
+import Metric from "../models/Metric.js";
+import Alert from "../models/Alert.js";
 import logActivity from "../utils/logActivity.js";
 
 // ADD SERVER
@@ -57,15 +60,16 @@ export const createServer = async (req, res) => {
       resourceId: server._id
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Server added successfully",
       server
     });
+
   } catch (error) {
     console.error("Create server:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Unable to add server"
     });
@@ -79,13 +83,16 @@ export const getServers = async (req, res) => {
       .populate("createdBy", "name email")
       .sort({ createdAt: -1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: servers.length,
       servers
     });
+
   } catch (error) {
-    res.status(500).json({
+    console.error("Get servers:", error.message);
+
+    return res.status(500).json({
       success: false,
       message: "Unable to fetch servers"
     });
@@ -112,12 +119,15 @@ export const getServerById = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       server
     });
+
   } catch (error) {
-    res.status(500).json({
+    console.error("Get server:", error.message);
+
+    return res.status(500).json({
       success: false,
       message: "Unable to fetch server"
     });
@@ -182,12 +192,15 @@ export const updateServer = async (req, res) => {
       resourceId: server._id
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Server updated successfully",
       server
     });
+
   } catch (error) {
+    console.error("Update server:", error.message);
+
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
@@ -195,15 +208,17 @@ export const updateServer = async (req, res) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Unable to update server"
     });
   }
 };
 
-// DELETE SERVER
+// DELETE SERVER AND ASSOCIATED RECORDS
 export const deleteServer = async (req, res) => {
+  const session = await mongoose.startSession();
+
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({
@@ -212,31 +227,56 @@ export const deleteServer = async (req, res) => {
       });
     }
 
-    const server = await Server.findByIdAndDelete(req.params.id);
+    let server;
 
-    if (!server) {
-      return res.status(404).json({
-        success: false,
-        message: "Server not found"
-      });
-    }
+    await session.withTransaction(async () => {
+      server = await Server.findById(req.params.id).session(session);
 
+      if (!server) {
+        const error = new Error("Server not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      // Delete associated monitoring metrics
+      await Metric.deleteMany({
+        server: server._id
+      }).session(session);
+
+      // Delete associated alerts
+      await Alert.deleteMany({
+        server: server._id
+      }).session(session);
+
+      // Delete server
+      await Server.findByIdAndDelete(server._id).session(session);
+    });
+
+    // Record deletion activity after transaction succeeds
     await logActivity({
       userId: req.user?.id,
       action: "SERVER_DELETED",
-      description: `Server ${server.name} was deleted`,
+      description: `Server ${server.name} and its associated monitoring records were deleted`,
       resourceType: "Server",
       resourceId: server._id
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Server deleted successfully"
+      message: "Server and associated monitoring records deleted successfully"
     });
+
   } catch (error) {
-    res.status(500).json({
+    console.error("Delete server:", error.message);
+
+    return res.status(error.statusCode || 500).json({
       success: false,
-      message: "Unable to delete server"
+      message: error.statusCode
+        ? error.message
+        : "Unable to delete server"
     });
+
+  } finally {
+    await session.endSession();
   }
 };
