@@ -296,43 +296,55 @@ Live monitoring agents and real cloud infrastructure integrations are planned as
 
 ## 10. AI-Assisted Development – Code0
 
-Code0 AI IDE / Extension was used as a development assistance tool during the InfraWatch project.
+Code0 AI IDE / Extension was used as a development assistance tool during the InfraWatch project. It supported architecture review, backend analysis, validation improvements and development problem-solving.
 
-### Documented Development Activity
-
-**Activity 1: Architecture and Code Review**
+### Development Activity 1: Architecture and Code Review
 
 - Used Code0 to review the InfraWatch application architecture and source code.
 - Examined backend controllers, middleware, API routes and frontend implementation.
 - Reviewed potential issues involving authentication, validation, server deletion, monitoring and alert handling.
-- Independently inspected the relevant source files and worked on improvements.
-- Verified implemented changes through application testing.
+- Independently inspected relevant source files and verified application behaviour.
 
-### Code0 Activity 1 – Evidence
-
-**1. Review Prompt**
+**Evidence:**
 
 ![Code0 Review Prompt](screenshots/code0-activity-1-prompt.png)
 
-**2. Architecture Analysis**
-
 ![Code0 Architecture Analysis](screenshots/code0-activity-1-architecture.png)
-
-**3. Code Review Findings**
 
 ![Code0 Code Review Findings](screenshots/code0-activity-1-review.png)
 
-**4. Code0 Session Usage**
-
 ![Code0 Session Usage](screenshots/code0-activity-1-usage.png)
+
+### Development Activity 2: Backend Reliability and Validation Review
+
+- Used Code0 to review potential backend validation and reliability concerns.
+- Examined suggestions involving server input validation, duplicate hostnames, inconsistent error responses and concurrent alert handling.
+- Reviewed suggested test cases for invalid server inputs, metric thresholds, concurrent submissions and alert status transitions.
+- Used the review findings to understand potential weaknesses and areas requiring further testing.
+
+**Evidence:**
+
+![Code0 Backend Review](screenshots/code21.png.png)
+
+![Code0 Backend Testing Suggestions](screenshots/code22.png.png)
+
+### Development Activity 3: Metric Input Validation Improvement
+
+- Used Code0 to investigate a minimal metric-input validation improvement in `backend/controllers/metricController.js`.
+- Reviewed the proposed implementation plan before making changes.
+- Restricted accepted metric input types to numbers and numeric strings.
+- Independently checked the implementation and JavaScript syntax.
+- Committed the change as `5860a66` and merged the pull request into the main branch.
+
+**Implementation:** [Validate metric input types](https://github.com/vanisree390/InfraWatch/commit/5860a66)
 
 ### AI Assistance and Independent Verification
 
-AI assistance was used to support code review, debugging and development problem-solving.
+Code0 was used as a development assistant for code review, identifying potential issues and planning improvements.
 
-Suggestions were reviewed before implementation. Changes were checked against the actual project code and tested through the running application.
+Suggestions were reviewed against the actual project code. Implementation changes were checked, and syntax validation was performed before merging the metric-input validation improvement.
 
-Code0 was used as a development assistant; implementation decisions and verification were performed as part of the development process.
+AI assistance supported the development process, while implementation decisions and verification were part of the project development work.
 
 ## 11. Database
 
