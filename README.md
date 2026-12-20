@@ -57,32 +57,33 @@ It provides a centralized interface for understanding infrastructure health and 
 InfraWatch follows a client-server architecture.
 
 ```text
-             USER
-               |
-               v
-       React Frontend
-         (Port 5173)
-               |
-               | HTTP Requests
-               | Axios + JWT
-               v
-       Express Backend
-         (Port 5000)
-               |
-       -------------------
-       |        |        |
-       v        v        v
-   Controllers Middleware Routes
-       |
-       v
-   Mongoose ODM
-       |
-       v
-    MongoDB Atlas
-       |
-       v
- Users, Servers, Metrics,
- Alerts and Activity Logs
+                  USER
+                    |
+                    v
+             React Frontend
+               (Port 5173)
+                    |
+              HTTP Requests
+               Axios + JWT
+                    |
+                    v
+             Express Backend
+               (Port 5000)
+                    |
+          ---------------------
+          |         |         |
+          v         v         v
+     Controllers Middleware Routes
+          |
+          v
+       Mongoose ODM
+          |
+          v
+      MongoDB Atlas
+          |
+          v
+  Users, Servers, Metrics,
+  Alerts and Activity Logs
 ```
 
 ### Application Workflow
@@ -131,7 +132,11 @@ InfraWatch/
 │   ├── activity-logs-top.png
 │   ├── activity-logs-bottom.png
 │   ├── analytics-top.png
-│   └── analytics-bottom.png
+│   ├── analytics-bottom.png
+│   ├── code0-activity-1-prompt.png
+│   ├── code0-activity-1-architecture.png
+│   ├── code0-activity-1-review.png
+│   └── code0-activity-1-usage.png
 │
 ├── .gitignore
 └── README.md
@@ -180,7 +185,9 @@ npm run dev
 
 Backend URL:
 
+```text
 http://localhost:5000
+```
 
 ### Step 3: Frontend Setup
 
@@ -194,7 +201,9 @@ npm run dev
 
 Frontend URL:
 
+```text
 http://localhost:5173
+```
 
 ### Step 4: Access the Application
 
@@ -298,6 +307,24 @@ Code0 AI IDE / Extension was used as a development assistance tool during the In
 - Reviewed potential issues involving authentication, validation, server deletion, monitoring and alert handling.
 - Independently inspected the relevant source files and worked on improvements.
 - Verified implemented changes through application testing.
+
+### Code0 Activity 1 – Evidence
+
+**1. Review Prompt**
+
+![Code0 Review Prompt](screenshots/code0-activity-1-prompt.png)
+
+**2. Architecture Analysis**
+
+![Code0 Architecture Analysis](screenshots/code0-activity-1-architecture.png)
+
+**3. Code Review Findings**
+
+![Code0 Code Review Findings](screenshots/code0-activity-1-review.png)
+
+**4. Code0 Session Usage**
+
+![Code0 Session Usage](screenshots/code0-activity-1-usage.png)
 
 ### AI Assistance and Independent Verification
 
